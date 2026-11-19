@@ -25,6 +25,7 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
     private let logoutButton = UIButton(configuration: .tinted())
     private let searchField = UITextField()
     private let sortButton = UIButton(configuration: .tinted())
+    private lazy var catalogControls = UIStackView(arrangedSubviews: [searchField, sortButton])
     private let messageLabel = UILabel()
     private let retryButton = UIButton(configuration: .filled())
 
@@ -66,6 +67,7 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
 
         sortButton.accessibilityLabel = "Изменить направление сортировки"
         sortButton.addTarget(self, action: #selector(toggleSort), for: .touchUpInside)
+        catalogControls.spacing = 8
 
         collectionView.backgroundColor = .clear
         collectionView.keyboardDismissMode = .onDrag
@@ -84,7 +86,7 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
         statusStack.alignment = .center
         statusStack.spacing = 12
 
-        for subview in [logoutButton, searchField, sortButton, collectionView, statusStack] as [UIView] {
+        for subview in [logoutButton, catalogControls, collectionView, statusStack] as [UIView] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(subview)
         }
@@ -96,15 +98,11 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
             logoutButton.widthAnchor.constraint(equalToConstant: 44),
             logoutButton.heightAnchor.constraint(equalToConstant: 44),
 
-            sortButton.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -16),
-            sortButton.topAnchor.constraint(equalTo: logoutButton.topAnchor),
+            catalogControls.leadingAnchor.constraint(equalTo: logoutButton.trailingAnchor, constant: 8),
+            catalogControls.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -16),
+            catalogControls.topAnchor.constraint(equalTo: logoutButton.topAnchor),
+            catalogControls.bottomAnchor.constraint(equalTo: logoutButton.bottomAnchor),
             sortButton.widthAnchor.constraint(equalTo: logoutButton.widthAnchor),
-            sortButton.heightAnchor.constraint(equalTo: logoutButton.heightAnchor),
-
-            searchField.leadingAnchor.constraint(equalTo: logoutButton.trailingAnchor, constant: 8),
-            searchField.trailingAnchor.constraint(equalTo: sortButton.leadingAnchor, constant: -8),
-            searchField.topAnchor.constraint(equalTo: logoutButton.topAnchor),
-            searchField.bottomAnchor.constraint(equalTo: logoutButton.bottomAnchor),
 
             collectionView.topAnchor.constraint(equalTo: logoutButton.bottomAnchor, constant: 8),
             collectionView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
@@ -123,27 +121,27 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
         state = .loading
 
         loadTask = Task { [weak self, api = api] in
+            let nextState: CatalogState
             do {
                 let products = try await api.loadProducts()
-                guard !Task.isCancelled, let self else { return }
-                self.state = .loaded(orange: products.orange, green: products.green)
+                nextState = .loaded(orange: products.orange, green: products.green)
             } catch {
-                guard !Task.isCancelled, let self else { return }
-                self.state = .failed(error.localizedDescription)
+                nextState = .failed(error.localizedDescription)
             }
+            guard !Task.isCancelled else { return }
+            self?.state = nextState
         }
     }
 
     private func renderState() {
         let showsProducts: Bool
+        retryButton.isHidden = true
         switch state {
         case .loading:
             showsProducts = false
             messageLabel.text = "Загрузка…"
-            retryButton.isHidden = true
         case .loaded(let orange, let green):
             showsProducts = true
-            retryButton.isHidden = true
             updateSortButton()
             visibleOrangeProducts = filteredProducts(orange)
             visibleGreenProducts = sortedProducts(green)
@@ -154,8 +152,7 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
             retryButton.isHidden = false
         }
 
-        searchField.isHidden = !showsProducts
-        sortButton.isHidden = !showsProducts
+        catalogControls.isHidden = !showsProducts
         collectionView.isHidden = !showsProducts
         messageLabel.isHidden = showsProducts
     }

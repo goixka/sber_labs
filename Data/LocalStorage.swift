@@ -26,7 +26,7 @@ final class LocalStorage {
 
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else {
-            throw LocalStorageError.keychain(status)
+            throw LocalStorageError(status: status)
         }
     }
 
@@ -41,10 +41,10 @@ final class LocalStorage {
             return nil
         }
         guard status == errSecSuccess else {
-            throw LocalStorageError.keychain(status)
+            throw LocalStorageError(status: status)
         }
         guard let data = result as? Data else {
-            throw LocalStorageError.keychain(errSecDecode)
+            throw LocalStorageError(status: errSecDecode)
         }
 
         return try JSONDecoder().decode(Credentials.self, from: data)
@@ -53,20 +53,17 @@ final class LocalStorage {
     func clear() throws {
         let status = SecItemDelete(credentialsQuery as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw LocalStorageError.keychain(status)
+            throw LocalStorageError(status: status)
         }
 
         defaults.removeObject(forKey: sortKey)
     }
 }
 
-private enum LocalStorageError: LocalizedError {
-    case keychain(OSStatus)
+private struct LocalStorageError: LocalizedError {
+    let status: OSStatus
 
     var errorDescription: String? {
-        switch self {
-        case .keychain(let status):
-            return "Ошибка локального хранилища (\(status))."
-        }
+        "Ошибка локального хранилища (\(status))."
     }
 }
