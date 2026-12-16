@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 
 private enum CatalogState {
     case loading
@@ -22,7 +23,7 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
     private var visibleOrangeProducts: [Product] = []
     private var visibleGreenProducts: [Product] = []
 
-    private let logoutButton = UIButton(configuration: .tinted())
+    private let profileButton = UIButton(configuration: .tinted())
     private let searchField = UITextField()
     private let sortButton = UIButton(configuration: .tinted())
     private lazy var catalogControls = UIStackView(arrangedSubviews: [searchField, sortButton])
@@ -56,9 +57,9 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
             view.keyboardLayoutGuide.usesBottomSafeArea = false
         }
 
-        logoutButton.configuration?.image = UIImage(systemName: "rectangle.portrait.and.arrow.right")
-        logoutButton.accessibilityLabel = "Выйти"
-        logoutButton.addTarget(self, action: #selector(logout), for: .touchUpInside)
+        profileButton.configuration?.image = UIImage(systemName: "person.crop.circle")
+        profileButton.accessibilityLabel = "Профиль"
+        profileButton.addTarget(self, action: #selector(showProfile), for: .touchUpInside)
 
         searchField.placeholder = "Поиск по названию"
         searchField.borderStyle = .roundedRect
@@ -89,25 +90,25 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
         statusStack.alignment = .center
         statusStack.spacing = 12
 
-        for subview in [logoutButton, catalogControls, collectionView, statusStack] as [UIView] {
+        for subview in [profileButton, catalogControls, collectionView, statusStack] as [UIView] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(subview)
         }
 
         let safeArea = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            logoutButton.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 16),
-            logoutButton.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 8),
-            logoutButton.widthAnchor.constraint(equalToConstant: 44),
-            logoutButton.heightAnchor.constraint(equalToConstant: 44),
+            profileButton.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 16),
+            profileButton.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 8),
+            profileButton.widthAnchor.constraint(equalToConstant: 44),
+            profileButton.heightAnchor.constraint(equalToConstant: 44),
 
-            catalogControls.leadingAnchor.constraint(equalTo: logoutButton.trailingAnchor, constant: 8),
+            catalogControls.leadingAnchor.constraint(equalTo: profileButton.trailingAnchor, constant: 8),
             catalogControls.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -16),
-            catalogControls.topAnchor.constraint(equalTo: logoutButton.topAnchor),
-            catalogControls.bottomAnchor.constraint(equalTo: logoutButton.bottomAnchor),
-            sortButton.widthAnchor.constraint(equalTo: logoutButton.widthAnchor),
+            catalogControls.topAnchor.constraint(equalTo: profileButton.topAnchor),
+            catalogControls.bottomAnchor.constraint(equalTo: profileButton.bottomAnchor),
+            sortButton.widthAnchor.constraint(equalTo: profileButton.widthAnchor),
 
-            collectionView.topAnchor.constraint(equalTo: logoutButton.bottomAnchor, constant: 8),
+            collectionView.topAnchor.constraint(equalTo: profileButton.bottomAnchor, constant: 8),
             collectionView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
@@ -199,17 +200,17 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
         }
     }
 
-    @objc private func logout() {
-        do {
-            try storage.clear()
-            loadTask?.cancel()
-            view.endEditing(true)
-            onLogout()
-        } catch {
-            let alert = UIAlertController(title: "Не удалось выйти", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "OK", style: .default))
-            present(alert, animated: true)
+    @objc private func showProfile() {
+        view.endEditing(true)
+        let profile = ProfileView(storage: storage) { [weak self] in
+            guard let self else { return }
+            self.loadTask?.cancel()
+            self.dismiss(animated: false, completion: self.onLogout)
         }
+        let controller = UIHostingController(rootView: profile)
+        controller.modalPresentationStyle = .pageSheet
+        controller.sheetPresentationController?.prefersGrabberVisible = true
+        present(controller, animated: true)
     }
 
     func numberOfSections(in collectionView: UICollectionView) -> Int {
