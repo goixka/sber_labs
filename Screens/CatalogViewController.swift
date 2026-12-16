@@ -52,6 +52,9 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
 
     private func setupView() {
         view.backgroundColor = .systemBackground
+        if #available(iOS 17.0, *) {
+            view.keyboardLayoutGuide.usesBottomSafeArea = false
+        }
 
         logoutButton.configuration?.image = UIImage(systemName: "rectangle.portrait.and.arrow.right")
         logoutButton.accessibilityLabel = "Выйти"
@@ -224,9 +227,19 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
         ) as! ProductCell
 
         if indexPath.section == Section.orange.rawValue {
-            cell.configure(with: visibleOrangeProducts[indexPath.item], color: .systemOrange)
+            cell.configure(
+                with: visibleOrangeProducts[indexPath.item],
+                color: .systemOrange,
+                showsThumbnail: false,
+                api: api
+            )
         } else {
-            cell.configure(with: visibleGreenProducts[indexPath.item], color: .systemGreen)
+            cell.configure(
+                with: visibleGreenProducts[indexPath.item],
+                color: .systemGreen,
+                showsThumbnail: true,
+                api: api
+            )
         }
         return cell
     }
@@ -241,7 +254,7 @@ final class CatalogViewController: UIViewController, UICollectionViewDataSource 
             let group = NSCollectionLayoutGroup.horizontal(
                 layoutSize: NSCollectionLayoutSize(
                     widthDimension: isOrange ? .absolute(160) : .fractionalWidth(1),
-                    heightDimension: .absolute(isOrange ? 110 : 80)
+                    heightDimension: .absolute(isOrange ? 110 : 88)
                 ),
                 subitems: [item]
             )

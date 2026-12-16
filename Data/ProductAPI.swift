@@ -14,8 +14,16 @@ struct ProductAPI: Sendable {
             throw ProductAPIError.invalidURL
         }
 
-        let request = URLRequest(url: url)
-        let (data, response) = try await session.data(for: request)
+        let data = try await fetchData(from: url)
+        do {
+            return try JSONDecoder().decode(ProductResponse.self, from: data).products
+        } catch {
+            throw ProductAPIError.invalidResponse
+        }
+    }
+
+    func fetchData(from url: URL) async throws -> Data {
+        let (data, response) = try await session.data(for: URLRequest(url: url))
 
         guard let response = response as? HTTPURLResponse else {
             throw ProductAPIError.invalidResponse
@@ -24,11 +32,7 @@ struct ProductAPI: Sendable {
             throw ProductAPIError.httpStatus(response.statusCode)
         }
 
-        do {
-            return try JSONDecoder().decode(ProductResponse.self, from: data).products
-        } catch {
-            throw ProductAPIError.invalidResponse
-        }
+        return data
     }
 }
 

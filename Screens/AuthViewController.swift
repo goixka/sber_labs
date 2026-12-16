@@ -31,6 +31,9 @@ final class AuthViewController: UIViewController {
 
     private func setupView() {
         view.backgroundColor = .systemBackground
+        if #available(iOS 17.0, *) {
+            view.keyboardLayoutGuide.usesBottomSafeArea = false
+        }
         titleLabel.font = .preferredFont(forTextStyle: .largeTitle)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
